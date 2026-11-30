@@ -1,0 +1,19 @@
+flowchart LR
+  M(("Member")):::actor
+  T(("Trainer")):::actor
+  subgraph IronLog
+    U1([Register / log in]):::must
+    U2([Log, edit, delete workouts]):::must
+    U3([View history & dashboard]):::must
+    U4([Manage exercise library]):::must
+    U5([Set & track goals]):::should
+    U6([Progress charts / PRs]):::should
+    U7([Live feed, presence, leaderboard]):::should
+    U8([High-five members]):::could
+  end
+  M --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8
+  T --- U1 & U4 & U7
+  classDef must fill:#c8ff2e,stroke:#5a7a00,color:#000
+  classDef should fill:#bdf3ff,stroke:#1a8aa5,color:#000
+  classDef could fill:#e6e1ff,stroke:#6b5ac9,color:#000
+  classDef actor fill:#fff,stroke:#333

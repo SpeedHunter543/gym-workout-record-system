@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor A as Member A (browser)
+  participant W as web proxy
+  participant R as workouts router
+  participant S as stats service
+  participant DB as MongoDB
+  participant H as Socket.IO hub
+  actor B as Member B (browser)
+  A->>W: POST /api/workouts (JWT)
+  W->>R: forward
+  R->>R: requireAuth + validate
+  R->>S: workoutVolume(entries)
+  R->>DB: Workout.create()
+  R->>S: detectPRs(previousBest, entries)
+  R->>DB: Activity.create()
+  R->>H: broadcast("activity"), broadcast("leaderboard:changed")
+  H-->>B: activity event (live feed + toast)
+  H-->>A: workouts:changed (other tabs)
+  R-->>A: 201 workout + prs[]
