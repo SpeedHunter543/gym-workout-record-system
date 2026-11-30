@@ -1,0 +1,9 @@
+flowchart LR
+  P(["git push / PR"]) --> SA["static-analysis<br/>ESLint · metrics · npm audit"]
+  P --> ST["server-tests<br/>unit + integration<br/>(MongoDB service)"]
+  P --> CT["client-tests<br/>Vitest + vite build"]
+  ST --> E2E["system-tests<br/>Playwright"]
+  CT --> E2E
+  SA --> D["docker<br/>build & push to GHCR"]
+  E2E --> D
+  D --> DEP["deploy<br/>SSH: compose pull + up"]

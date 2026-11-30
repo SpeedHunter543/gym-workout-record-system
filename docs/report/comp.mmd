@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph C["«device» Browser (n clients)"]
+    UI["«component»<br/>React SPA"]
+  end
+  subgraph W["«container» web · Node.js :3000"]
+    ST["«component»<br/>Static host"]
+    PX["«component»<br/>Reverse proxy"]
+  end
+  subgraph A["«container» api · Node.js :4000"]
+    R["«component»<br/>REST routers"]
+    M["«component»<br/>Middleware<br/>auth · validate · errors"]
+    S["«component»<br/>Services<br/>stats · activity"]
+    WS["«component»<br/>Socket.IO hub"]
+    MD["«component»<br/>Mongoose models"]
+  end
+  DB[("«container» mongo<br/>MongoDB :27017")]
+  UI -- "HTTP GET (HTML/JS)" --> ST
+  UI -- "REST JSON + JWT" --> PX
+  UI <-. "WebSocket events" .-> PX
+  PX --> R
+  PX <-.-> WS
+  R --> M
+  R --> S
+  R --> MD
+  S --> WS
+  S --> MD
+  MD --> DB

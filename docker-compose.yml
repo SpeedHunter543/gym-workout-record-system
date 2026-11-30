@@ -1,0 +1,46 @@
+# Distributed deployment: 3 containers on a private network.
+#   mongo  - MongoDB database
+#   api    - Node.js REST + Socket.IO server
+#   web    - Node.js server hosting the React build and proxying /api + /socket.io
+# Usage:  docker compose up --build    ->  http://localhost:3000
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./server
+    image: ${REGISTRY:-ghcr.io/your-github-user}/ironlog-api:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGO_URI: mongodb://mongo:27017/ironlog
+      JWT_SECRET: ${JWT_SECRET:-please-change-me}
+      CORS_ORIGIN: http://localhost:${WEB_PORT:-3000}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build: ./client
+    image: ${REGISTRY:-ghcr.io/your-github-user}/ironlog-web:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      API_URL: http://api:4000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mongo-data:

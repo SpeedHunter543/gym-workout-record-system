@@ -1,0 +1,189 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+  MONGOMS_DISABLE_POSTINSTALL: 1
+
+jobs:
+  # 1. Static code analysis -------------------------------------------------
+  static-analysis:
+    name: Lint & static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client
+      - name: ESLint (server)
+        run: npm run lint --prefix server
+      - name: ESLint (client)
+        run: npm run lint --prefix client
+      - name: Code metrics (LOC, complexity, lint)
+        run: |
+          npm run lint:report --prefix server
+          npm run metrics --prefix server
+      - name: Dependency vulnerability audit
+        run: |
+          npm audit --omit=dev --audit-level=high --prefix server
+          npm audit --omit=dev --audit-level=high --prefix client
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis
+          path: server/reports/
+
+  # 2. Unit + integration tests (API) -----------------------------------------
+  server-tests:
+    name: API unit & integration tests
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      MONGO_URI_TEST: mongodb://localhost:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --prefix server
+      - name: Unit tests
+        run: npm run test:unit --prefix server
+      - name: Integration tests + coverage
+        run: npm run test:coverage --prefix server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-coverage
+          path: server/reports/coverage/
+
+  # 3. Frontend tests + build ---------------------------------------------------
+  client-tests:
+    name: Frontend tests & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --prefix client
+      - run: npm run test:coverage --prefix client
+      - run: npm run build --prefix client
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: client/dist/
+
+  # 4. System (end-to-end) tests against the running distributed stack -----------
+  system-tests:
+    name: System tests (Playwright)
+    runs-on: ubuntu-latest
+    needs: [server-tests, client-tests]
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci --prefix server && npm ci --prefix client && npm ci --prefix e2e
+      - run: npm run build --prefix client
+      - name: Start API and web servers
+        run: |
+          (cd server && MONGO_URI=mongodb://localhost:27017/ironlog_e2e JWT_SECRET=ci-secret node src/server.js > ../api.log 2>&1 &)
+          (cd client && API_URL=http://localhost:4000 node server.js > ../web.log 2>&1 &)
+          npx --yes wait-on --timeout 60000 http://localhost:3000/api/health
+      - run: npx --prefix e2e playwright install --with-deps chromium
+      - run: npm test --prefix e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-test-report
+          path: |
+            e2e/reports/
+            api.log
+            web.log
+
+  # 5. Build & publish container images (CD) ------------------------------------
+  docker:
+    name: Build & push images
+    runs-on: ubuntu-latest
+    needs: [static-analysis, system-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build & push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ironlog-api:latest
+            ghcr.io/${{ github.repository_owner }}/ironlog-api:${{ github.sha }}
+      - name: Build & push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/ironlog-web:latest
+            ghcr.io/${{ github.repository_owner }}/ironlog-web:${{ github.sha }}
+
+  # 6. Deploy to the server (runs only when deployment secrets are configured) ----
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: docker
+    environment: production
+    steps:
+      - name: Check deploy secrets
+        id: check
+        run: echo "ok=${{ secrets.DEPLOY_HOST != '' }}" >> "$GITHUB_OUTPUT"
+      - name: Pull new images and restart containers over SSH
+        if: steps.check.outputs.ok == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd ~/ironlog
+            export REGISTRY=ghcr.io/${{ github.repository_owner }} TAG=${{ github.sha }}
+            docker compose pull api web
+            docker compose up -d --no-build
+            docker image prune -f

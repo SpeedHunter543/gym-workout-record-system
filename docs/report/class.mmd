@@ -1,0 +1,73 @@
+classDiagram
+  direction LR
+  class User {
+    +ObjectId _id
+    +String name
+    +String email
+    -String password
+    +String role
+    +Number bodyWeightKg
+    +Number heightCm
+    +comparePassword(pw) Promise~bool~
+    +toJSON() Object
+  }
+  class Exercise {
+    +String name
+    +String muscleGroup
+    +String equipment
+    +String description
+    +ObjectId createdBy
+  }
+  class Workout {
+    +ObjectId user
+    +String title
+    +Date date
+    +Number durationMin
+    +String notes
+    +Number totalVolume
+  }
+  class Entry {
+    +ObjectId exercise
+  }
+  class Set {
+    +Number reps
+    +Number weight
+  }
+  class Goal {
+    +ObjectId user
+    +ObjectId exercise
+    +Number targetWeight
+    +Number targetReps
+    +Date deadline
+    +Boolean achieved
+  }
+  class Activity {
+    +ObjectId user
+    +String userName
+    +String type
+    +String message
+  }
+  class StatsService {
+    <<module>>
+    +workoutVolume(entries) Number
+    +estimate1RM(w, r) Number
+    +detectPRs(best, entries) PR[]
+    +isGoalMet(goal, entries) bool
+    +weekStreak(dates) Number
+  }
+  class SocketHub {
+    <<module>>
+    +init(httpServer)
+    +broadcast(event, data)
+    +toUser(id, event, data)
+  }
+  User "1" --> "*" Workout : logs
+  User "1" --> "*" Goal : sets
+  User "1" --> "*" Exercise : creates
+  User "1" --> "*" Activity
+  Workout "1" *-- "1..*" Entry
+  Entry "1" *-- "1..*" Set
+  Entry "*" --> "1" Exercise
+  Goal "*" --> "1" Exercise
+  StatsService ..> Workout : uses
+  SocketHub ..> Activity : pushes
