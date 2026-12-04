@@ -16,19 +16,38 @@ const FEED_STYLE = {
 };
 
 export function ActivityFeed({ limit = 8 }) {
-  const { activity, setActivity } = useSocket();
+  const { activity, setActivity, connected } = useSocket();
   const [loading, setLoading] = useState(true);
   const [, tick] = useState(0);
 
+  const refresh = useCallback(
+    () =>
+      api
+        .activity()
+        .then((items) =>
+          setActivity((live) =>
+            [...live, ...items.filter((i) => !live.some((l) => l._id === i._id))]
+              .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+              .slice(0, 40),
+          ),
+        )
+        .catch(() => {})
+        .finally(() => setLoading(false)),
+    [setActivity],
+  );
+
   useEffect(() => {
-    api
-      .activity()
-      .then((items) => setActivity((live) => [...live, ...items.filter((i) => !live.some((l) => l._id === i._id))]))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+    refresh();
     const t = setInterval(() => tick((x) => x + 1), 30000);
     return () => clearInterval(t);
-  }, [setActivity]);
+  }, [refresh]);
+
+  // No WebSocket (e.g. API on Vercel serverless): poll instead so the feed stays fresh.
+  useEffect(() => {
+    if (connected) return undefined;
+    const t = setInterval(refresh, 15000);
+    return () => clearInterval(t);
+  }, [connected, refresh]);
 
   return (
     <div className="card">
@@ -37,7 +56,7 @@ export function ActivityFeed({ limit = 8 }) {
           <Activity size={18} color="var(--accent)" /> Live activity
         </h3>
         <span className="row small muted">
-          <span className="live-dot" /> real-time
+          <span className={`live-dot ${connected ? '' : 'off'}`} /> {connected ? 'real-time' : 'auto-refresh'}
         </span>
       </div>
       {loading && !activity.length ? (
@@ -70,9 +89,15 @@ export function ActivityFeed({ limit = 8 }) {
 export function Leaderboard() {
   const [rows, setRows] = useState(null);
   const load = useCallback(() => api.leaderboard().then(setRows).catch(() => setRows([])), []);
+  const { connected } = useSocket();
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    if (connected) return undefined;
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, [connected, load]);
   useSocketEvent('leaderboard:changed', load);
 
   const rankClass = (i) => ['gold', 'silver', 'bronze'][i] || '';

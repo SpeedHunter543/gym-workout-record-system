@@ -67,9 +67,9 @@ export default function Layout() {
             <div className="sub">{current.sub}</div>
           </div>
           <div className="topbar-right">
-            <div className="status-pill hide-sm" title={connected ? 'Real-time connection active' : 'Reconnecting…'}>
+            <div className="status-pill hide-sm" title={connected ? 'Real-time connection active' : 'No live connection - data refreshes automatically'}>
               <span className={`live-dot ${connected ? '' : 'off'}`} />
-              {connected ? 'Live' : 'Offline'}
+              {connected ? 'Live' : 'Auto-refresh'}
             </div>
             <div className="status-pill" title="Members online">
               <div className="avatars">
