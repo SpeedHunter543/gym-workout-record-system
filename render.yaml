@@ -1,0 +1,22 @@
+# Optional: host the API on Render (free web service) so WebSockets work.
+# Then set VITE_SOCKET_URL (or VITE_API_URL) in the Vercel frontend project to the Render URL.
+services:
+  - type: web
+    name: ironlog-api
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://gym-workout-record-system.vercel.app

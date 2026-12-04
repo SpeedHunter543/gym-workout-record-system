@@ -29,6 +29,10 @@ Run **`stop-app.bat`** to stop everything. The first run needs internet access a
 
 > Tip: open a second browser (or an incognito window), register another member, and watch the live activity feed, leaderboard, presence list and exercise library update in real time.
 
+## Deploy on Vercel
+
+The frontend (`client/`) and the API (`server/`) are deployed as two separate Vercel projects, with a free MongoDB Atlas database. See [docs/DEPLOY-VERCEL.md](docs/DEPLOY-VERCEL.md) for the steps.
+
 ## Run with Docker (distributed, 3 containers)
 
 ```bash
