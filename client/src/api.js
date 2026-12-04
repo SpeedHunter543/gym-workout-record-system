@@ -1,5 +1,9 @@
 const TOKEN_KEY = 'ironlog_token';
 
+// Empty = same origin (Vite dev proxy, the Node web server, or the Vercel rewrite in vercel.json).
+// Set VITE_API_URL (e.g. https://my-api.onrender.com) to call the API directly instead.
+export const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 export const tokenStore = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (t) => localStorage.setItem(TOKEN_KEY, t),
@@ -21,7 +25,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
