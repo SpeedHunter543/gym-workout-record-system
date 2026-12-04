@@ -1,8 +1,8 @@
 require('dotenv').config();
 const crypto = require('crypto');
 
-// Vercel's MongoDB Atlas integration provides MONGODB_URI; our own setups use MONGO_URI.
-const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || '';
+// Vercel's MongoDB Atlas integration provides MONGODB_URI (or <PREFIX>_URL); our own setups use MONGO_URI.
+const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || process.env.MONGODB_URL || '';
 
 // Without an explicit JWT_SECRET, derive a stable secret from the (private) database URI
 // so every serverless instance signs tokens the same way. Dev falls back to a fixed value.
