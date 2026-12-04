@@ -2,6 +2,12 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
+import { API_BASE } from '../api';
+
+// Where the Socket.IO server lives. Defaults to the API base / same origin.
+// On Vercel the API runs as serverless functions, which cannot hold WebSockets,
+// so set VITE_SOCKET_URL to a long-running API (e.g. Render) for live updates.
+const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || API_BASE || '').replace(/\/$/, '');
 
 const SocketContext = createContext({ socket: null, connected: false, online: [], activity: [] });
 
@@ -23,7 +29,8 @@ export function SocketProvider({ children }) {
 
   useEffect(() => {
     if (!token) return undefined;
-    const s = io({ auth: { token }, transports: ['websocket', 'polling'] });
+    const opts = { auth: { token }, transports: ['websocket', 'polling'], reconnectionAttempts: 5, timeout: 8000 };
+    const s = SOCKET_URL ? io(SOCKET_URL, opts) : io(opts);
     setSocket(s);
     s.on('connect', () => setConnected(true));
     s.on('disconnect', () => setConnected(false));
