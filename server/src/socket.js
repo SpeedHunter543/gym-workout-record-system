@@ -1,6 +1,7 @@
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const config = require('./config');
+const corsOrigin = require('./cors');
 
 let io = null;
 // userId -> { name, sockets }
@@ -12,7 +13,7 @@ function presenceList() {
 
 function init(httpServer) {
   io = new Server(httpServer, {
-    cors: { origin: config.corsOrigin, credentials: true },
+    cors: { origin: corsOrigin, credentials: true },
   });
 
   // Only authenticated users may open a socket.

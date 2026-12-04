@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const mongoose = require('mongoose');
 const config = require('./config');
 const { notFound, errorHandler } = require('./middleware/errors');
+const corsOrigin = require('./cors');
 
 /** Strip any keys starting with "$" or containing "." to prevent NoSQL operator injection. */
 function sanitize(value) {
@@ -23,7 +24,8 @@ function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigin, credentials: true }));
+  app.set('trust proxy', 1); // behind Vercel / Render / the web proxy
+  app.use(cors({ origin: corsOrigin, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use((req, res, next) => {
     req.body = sanitize(req.body);
