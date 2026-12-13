@@ -8,7 +8,7 @@ A distributed web application for recording gym workouts (exercises, sets, reps,
 | Web server | Node.js + Express: hosts the React build, proxies `/api` and `/socket.io` — `client/server.js` |
 | Backend API | Node.js + Express REST API + Socket.IO WebSockets — `server/` |
 | Database | MongoDB (Mongoose ODM) |
-| Tests | Jest + Supertest (unit/integration), Vitest + Testing Library (frontend), Playwright (system) |
+| Tests | Mocha + Chai at every level: chai-http (API integration), Sinon (test doubles), Testing Library + jsdom (React), Playwright browser (system) |
 | DevOps | Git, ESLint, GitHub Actions CI/CD, Docker, Docker Compose, GHCR |
 
 ## Quick start (Windows, one click)
@@ -63,11 +63,11 @@ cd client && npm install && npm run dev      # http://localhost:5173
 ## Testing
 
 ```bash
-cd server && npm test              # unit + integration (39 tests)
-cd server && npm run test:coverage # ~94% line coverage
+cd server && npm test              # Mocha + Chai unit + integration (39 tests)
+cd server && npm run test:coverage # ~98% line coverage (c8)
 cd server && npm run lint && npm run metrics
-cd client && npm test              # frontend unit/component tests (18 tests)
-cd e2e && npm install && npx playwright install chromium && npm test   # system tests (9) against a running app
+cd client && npm test              # Mocha + Chai frontend tests (16 tests)
+cd e2e && npm install && npx playwright install chromium && npm test   # system tests (7) against a running app
 ```
 
 See [`docs/`](docs) for the architecture, API reference, test strategy (including UAT) and the DevOps pipeline.
@@ -77,7 +77,7 @@ See [`docs/`](docs) for the architecture, API reference, test strategy (includin
 ```
 ├── client/                 React frontend + Node web server
 │   ├── src/                pages, components, context (auth, socket, toasts)
-│   ├── tests/              Vitest component & unit tests
+│   ├── tests/              Mocha + Chai component & unit tests
 │   ├── server.js           static hosting + /api & /socket.io proxy
 │   └── Dockerfile
 ├── server/                 Node.js API
@@ -88,7 +88,7 @@ See [`docs/`](docs) for the architecture, API reference, test strategy (includin
 │   ├── tests/unit|integration
 │   ├── scripts/metrics.js  static analysis metrics
 │   └── Dockerfile
-├── e2e/                    Playwright system tests
+├── e2e/                    Mocha + Chai system tests (Playwright drives Chromium)
 ├── docs/                   design & process documentation
 ├── .github/workflows/ci.yml  CI/CD pipeline
 ├── docker-compose.yml
