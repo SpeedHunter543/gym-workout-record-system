@@ -4,7 +4,6 @@ import { CalendarCheck, Clock, Dumbbell, Flame, Plus, Trophy, Weight } from 'luc
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useSocketEvent } from '../context/SocketContext';
-import { BarChart, Donut } from '../components/charts';
 import { ActivityFeed, Leaderboard } from '../components/social';
 import { Empty, Skeleton, StatCard } from '../components/ui';
 import { MUSCLE_COLORS, compact, formatDate, formatNumber, greeting } from '../utils';
@@ -67,7 +66,20 @@ export default function Dashboard() {
               <span className="hint">last 8 weeks · kg</span>
             </div>
             {summary ? (
-              <BarChart data={summary.weekly.map((w) => ({ label: formatDate(w.week, { day: 'numeric', month: 'short' }), value: w.volume }))} />
+              <table className="data-table">
+                <thead>
+                  <tr><th>Week starting</th><th>Workouts</th><th>Volume (kg)</th></tr>
+                </thead>
+                <tbody>
+                  {[...summary.weekly].reverse().map((w) => (
+                    <tr key={w.week}>
+                      <td>{formatDate(w.week, { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                      <td>{w.count}</td>
+                      <td>{formatNumber(w.volume)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             ) : (
               <Skeleton h={220} />
             )}
@@ -80,16 +92,15 @@ export default function Dashboard() {
                 <span className="hint">sets per group</span>
               </div>
               {totalSets ? (
-                <div className="row" style={{ gap: 20, alignItems: 'center' }}>
-                  <Donut data={muscleData} size={150} thickness={18} center={{ value: totalSets, label: 'sets' }} />
-                  <div className="legend" style={{ flexDirection: 'column', gap: 6 }}>
-                    {muscleData.map((d) => (
-                      <span key={d.label} style={{ textTransform: 'capitalize' }}>
-                        <i style={{ background: d.color }} />
-                        {d.label} <span className="muted">· {d.value}</span>
-                      </span>
-                    ))}
-                  </div>
+                <div className="list">
+                  {muscleData.map((d) => (
+                    <div className="list-item" key={d.label}>
+                      <span className="tag" style={{ color: d.color }}>{d.label}</span>
+                      <div className="grow" />
+                      <b>{d.value} sets</b>
+                      <span className="muted small">{Math.round((d.value / totalSets) * 100)}%</span>
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <p className="muted small">Log a workout to see which muscles you train most.</p>

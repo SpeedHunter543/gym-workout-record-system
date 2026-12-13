@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TrendingUp, Trophy } from 'lucide-react';
 import { api } from '../api';
-import { LineChart } from '../components/charts';
 import { Empty, Skeleton, StatCard } from '../components/ui';
-import { compact, formatDate } from '../utils';
-
-const METRICS = [
-  { key: 'e1rm', label: 'Est. 1RM', unit: 'kg', color: 'var(--accent)' },
-  { key: 'topWeight', label: 'Top weight', unit: 'kg', color: 'var(--cyan)' },
-  { key: 'volume', label: 'Volume', unit: 'kg', color: 'var(--violet)' },
-];
+import { compact, formatDate, formatNumber } from '../utils';
 
 export default function Progress() {
   const [summary, setSummary] = useState(null);
   const [exId, setExId] = useState('');
   const [points, setPoints] = useState(null);
-  const [metric, setMetric] = useState(METRICS[0]);
 
   useEffect(() => {
     api.summary().then((s) => {
@@ -31,7 +23,6 @@ export default function Progress() {
   }, [exId]);
 
   const record = summary?.records.find((r) => r.exercise === exId);
-  const series = useMemo(() => (points || []).map((p) => ({ date: p.date, value: p[metric.key] })), [points, metric]);
   const first = points?.[0]?.e1rm || 0;
   const last = points?.[points.length - 1]?.e1rm || 0;
   const change = first ? Math.round(((last - first) / first) * 100) : 0;
@@ -65,16 +56,28 @@ export default function Progress() {
 
       <div className="card">
         <div className="card-head">
-          <h3>{record?.name}</h3>
-          <div className="row" style={{ gap: 6 }}>
-            {METRICS.map((m) => (
-              <button type="button" key={m.key} className={`chip ${metric.key === m.key ? 'active' : ''}`} onClick={() => setMetric(m)}>
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <h3>{record?.name} – session history</h3>
+          <span className="hint">newest first</span>
         </div>
-        {!points ? <Skeleton h={260} /> : <LineChart data={series} color={metric.color} unit={metric.unit} />}
+        {!points ? (
+          <Skeleton h={200} />
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr><th>Date</th><th>Top weight (kg)</th><th>Est. 1RM (kg)</th><th>Volume (kg)</th></tr>
+            </thead>
+            <tbody>
+              {[...points].reverse().map((p) => (
+                <tr key={p.date}>
+                  <td>{formatDate(p.date)}</td>
+                  <td>{p.topWeight}</td>
+                  <td>{p.e1rm}</td>
+                  <td>{formatNumber(p.volume)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

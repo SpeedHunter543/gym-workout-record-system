@@ -3,7 +3,6 @@ import { CalendarClock, CheckCircle2, Pencil, Plus, RotateCcw, Target, Trash2 } 
 import { api } from '../api';
 import { useToast } from '../context/ToastContext';
 import { useSocketEvent } from '../context/SocketContext';
-import { Ring } from '../components/charts';
 import { ConfirmButton, Empty, Modal, Skeleton, Spinner } from '../components/ui';
 import { formatDate, toDateInput } from '../utils';
 
@@ -108,7 +107,7 @@ export default function Goals() {
 
   const renderGoal = (g) => (
     <div className="card goal-card" key={g._id}>
-      <Ring value={g.progress} color={g.achieved ? 'var(--success)' : 'var(--accent)'} />
+      <div className="goal-pct" style={{ color: g.achieved ? 'var(--success)' : 'var(--accent)' }}>{g.progress}%</div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <b style={{ fontSize: 16 }}>{g.exercise?.name}</b>
