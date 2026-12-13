@@ -7,7 +7,7 @@ import { API_BASE } from '../api';
 // Where the Socket.IO server lives. Defaults to the API base / same origin.
 // On Vercel the API runs as serverless functions, which cannot hold WebSockets,
 // so set VITE_SOCKET_URL to a long-running API (e.g. Render) for live updates.
-const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL || API_BASE || '').replace(/\/$/, '');
+const SOCKET_URL = ((import.meta.env && import.meta.env.VITE_SOCKET_URL) || API_BASE || '').replace(/\/$/, '');
 
 const SocketContext = createContext({ socket: null, connected: false, online: [], activity: [] });
 
