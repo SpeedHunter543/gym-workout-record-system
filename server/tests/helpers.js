@@ -2,7 +2,12 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
 
 const mongoose = require('mongoose');
-const request = require('supertest');
+const chai = require('chai');
+const chaiHttp = require('chai-http');
+
+chai.use(chaiHttp);
+// chai-http: request(app).get('/api/...') starts the Express app on a random port for the request
+const request = (app) => chai.request(app);
 const { createApp } = require('../src/app');
 
 let memory = null;
