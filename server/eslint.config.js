@@ -9,7 +9,7 @@ module.exports = [
     languageOptions: {
       ecmaVersion: 2023,
       sourceType: 'commonjs',
-      globals: { ...globals.node, ...globals.jest },
+      globals: { ...globals.node, ...globals.mocha },
     },
     rules: {
       'no-console': 'warn',

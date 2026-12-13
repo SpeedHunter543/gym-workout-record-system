@@ -1,0 +1,7 @@
+{
+  "spec": ["tests/unit/**/*.test.js", "tests/integration/**/*.test.js"],
+  "require": ["tests/hooks.js"],
+  "timeout": 60000,
+  "exit": true,
+  "reporter": "spec"
+}
