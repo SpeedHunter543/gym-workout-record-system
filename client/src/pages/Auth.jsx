@@ -83,7 +83,7 @@ export function Login() {
   };
 
   return (
-    <div className="auth">
+    <main className="auth">
       <AuthArt />
       <section className="auth-panel">
         <form className="auth-box" onSubmit={submit}>
@@ -102,7 +102,7 @@ export function Login() {
           </p>
         </form>
       </section>
-    </div>
+    </main>
   );
 }
 
@@ -134,7 +134,7 @@ export function Register() {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   return (
-    <div className="auth">
+    <main className="auth">
       <AuthArt />
       <section className="auth-panel">
         <form className="auth-box" onSubmit={submit}>
@@ -162,6 +162,6 @@ export function Register() {
           </p>
         </form>
       </section>
-    </div>
+    </main>
   );
 }
