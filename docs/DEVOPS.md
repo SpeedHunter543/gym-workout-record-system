@@ -14,24 +14,24 @@
 flowchart LR
   P[Push / PR] --> SA[Static analysis<br/>ESLint · metrics · npm audit]
   P --> ST[API tests<br/>unit + integration<br/>MongoDB service]
-  P --> CT[Frontend tests<br/>Vitest + build]
-  ST --> E2E[System tests<br/>Playwright vs running stack]
+  P --> CT[Frontend tests<br/>Mocha + Chai + build]
+  ST --> E2E[System tests<br/>Mocha + Chai + Playwright]
   CT --> E2E
-  SA --> D[Build & push Docker images<br/>GHCR :latest + :sha]
+  SA --> D[Docker: build, run 3 containers,<br/>CPU/memory stats, push to GHCR]
   E2E --> D
-  D --> DEP[Deploy<br/>SSH → docker compose pull/up]
+  D --> DEP[Vercel production check<br/>frontend + /api/health]
 ```
 
 | Stage | Runs on | What it does | Output |
 |---|---|---|---|
 | Static analysis | every push and PR | `npm ci`, ESLint for both apps, `metrics.js` (LOC, complexity, warnings), `npm audit` | `static-analysis` artifact (eslint.json, metrics.json) |
 | API tests | every push and PR | MongoDB 7 service container, unit tests, then integration tests with coverage | `api-coverage` artifact (lcov) |
-| Frontend tests | every push and PR | Vitest with coverage, production `vite build` | `web-dist` artifact |
-| System tests | after both test jobs | Builds the client, starts the API and web servers, waits for `/api/health`, runs Playwright on desktop and mobile | HTML and JUnit report, server logs |
-| Docker | push to `main` only | Builds `ironlog-api` and `ironlog-web` images and pushes them to GitHub Container Registry, tagged `latest` and the commit SHA | Container images |
-| Deploy | after Docker, `production` environment | Connects over SSH to the host, then runs `docker compose pull` and `docker compose up -d` with the new SHA tag (skipped if the `DEPLOY_*` secrets are not set) | Updated running system |
+| Frontend tests | every push and PR | Mocha + Chai with c8 coverage, production `vite build` | `web-dist` artifact |
+| System tests | after both test jobs | Builds the client, starts the API and web servers, waits for `/api/health`, runs the Mocha + Chai system tests (Playwright drives Chromium, desktop and mobile) | JUnit report, server logs |
+| Docker | after static analysis and system tests | Builds the `api` and `web` images, starts `mongo`, `api` and `web` with Docker Compose, prints `docker compose ps` and `docker stats` (CPU and memory per container), smoke-tests the web container, then (on `main`) pushes the images to GitHub Container Registry | Container images, resource usage in the log |
+| Vercel production check | after Docker, `main` only | Vercel's Git integration deploys every push to `main`; this job waits, then checks the live frontend and `/api/health` (database up) | Pass/fail of the live site |
 
-Failing a stage stops later stages, so broken code never produces an image and is never deployed. Each image tagged with a commit SHA can be redeployed later to roll back.
+Failing a stage stops later stages, so broken code never produces an image. Each image tagged with a commit SHA can be redeployed later to roll back.
 
 ## Environments and configuration
 

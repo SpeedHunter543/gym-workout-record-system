@@ -2,10 +2,10 @@
 
 | Level | Tool | Location | What it covers | Result |
 |---|---|---|---|---|
-| Unit (API) | Jest | `server/tests/unit` | Pure stats functions (volume, Epley 1RM, PR detection, goal checks, streaks), JWT middleware, error mapping, NoSQL sanitiser | 17 tests ✔ |
-| Integration (API) | Jest + Supertest + real MongoDB | `server/tests/integration` | Every REST endpoint against a database: auth, validation, CRUD for exercises/workouts/goals, ownership rules, PRs and goal auto-completion, stats, plus Socket.IO auth, presence and broadcasts with real socket clients | 22 tests ✔ |
-| Unit/component (frontend) | Vitest + Testing Library + jsdom | `client/tests` | Utilities, UI primitives (two-step delete, modal keyboard handling), SVG charts, the API client (token header, error handling, 401 logout), login/register forms | 18 tests ✔ |
-| System (end-to-end) | Playwright | `e2e/tests` | The full distributed stack through a real browser: smoke checks, auth flows, workout create/view/edit/delete, exercise and goal CRUD, and a **two-browser WebSocket test**. Desktop Chrome plus a Pixel 7 mobile profile | 9 tests ✔ |
+| Unit (API) | Mocha + Chai + Sinon | `server/tests/unit` | Pure stats functions (volume, Epley 1RM, PR detection, goal checks, streaks), JWT middleware, error mapping, NoSQL sanitiser | 17 tests ✔ |
+| Integration (API) | Mocha + Chai + chai-http + real MongoDB | `server/tests/integration` | Every REST endpoint against a database: auth, validation, CRUD for exercises/workouts/goals, ownership rules, PRs and goal auto-completion, stats, plus Socket.IO auth, presence and broadcasts with real socket clients | 22 tests ✔ |
+| Unit/component (frontend) | Mocha + Chai + Testing Library + jsdom | `client/tests` | Utilities, UI primitives (two-step delete, modal keyboard handling), the API client (token header, error handling, 401 logout), login/register forms | 16 tests ✔ |
+| System (end-to-end) | Mocha + Chai + Playwright | `e2e/tests` | The full distributed stack through a real browser: smoke checks, auth flows, workout create/view/edit/delete, exercise and goal CRUD, and a **two-browser WebSocket test**. Desktop and phone-sized screens | 7 tests ✔ |
 | UAT | Manual scripts | below | Acceptance by representative users | see table |
 | Static analysis | ESLint + `scripts/metrics.js` + `npm audit` | CI job | Lint errors/warnings, cyclomatic complexity (max 12 server, 22 React), max depth, function length, LOC, comment ratio, coverage, dependency vulnerabilities | 0 errors, 0 warnings |
 
@@ -20,7 +20,7 @@ The integration tests use `MONGO_URI_TEST` when it is set (the CI MongoDB servic
 | Functions | 96.5 |
 | Lines | 94.6 |
 
-The frontend pages are covered mainly by the Playwright system tests. The Vitest suite focuses on logic and reusable components.
+The frontend pages are covered mainly by the system tests. The frontend Mocha suite focuses on logic and reusable components.
 
 ## Static code metrics (API, `npm run metrics`)
 
