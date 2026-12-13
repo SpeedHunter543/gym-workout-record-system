@@ -2,12 +2,14 @@
   "name": "gym-e2e",
   "private": true,
   "version": "1.0.0",
-  "description": "System (end-to-end) tests for the Gym Workout Record System using Playwright",
+  "description": "System (end-to-end) tests: Mocha + Chai driving a real Chromium browser with Playwright",
   "scripts": {
-    "test": "playwright test",
-    "report": "playwright show-report reports/html"
+    "test": "mocha",
+    "test:junit": "mocha --reporter xunit --reporter-option output=reports/junit.xml"
   },
   "devDependencies": {
-    "@playwright/test": "^1.63.0"
+    "chai": "4.5.0",
+    "mocha": "10.2.0",
+    "playwright": "1.63.0"
   }
 }
