@@ -4,7 +4,7 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 export default [
-  { ignores: ['dist', 'node_modules', 'reports', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'reports', 'coverage', 'tsconfig.json'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -28,6 +28,6 @@ export default [
   },
   {
     files: ['tests/**'],
-    languageOptions: { globals: { ...globals.browser, ...globals.vitest } },
+    languageOptions: { globals: { ...globals.browser, ...globals.mocha } },
   },
 ];

@@ -12,10 +12,4 @@ export default defineConfig({
       '/socket.io': { target: API, ws: true },
     },
   },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: './tests/setup.js',
-    coverage: { reporter: ['text-summary', 'lcov'], reportsDirectory: 'reports/coverage', include: ['src/**'] },
-  },
 });

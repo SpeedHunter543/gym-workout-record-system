@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "jsx": "react-jsx", "module": "ESNext", "target": "ES2022", "allowJs": true, "noEmit": true },
+  "include": ["src", "tests"]
+}

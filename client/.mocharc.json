@@ -1,0 +1,7 @@
+{
+  "spec": ["tests/**/*.test.{js,jsx}"],
+  "import": ["tsx"],
+  "require": ["global-jsdom/register"],
+  "timeout": 10000,
+  "exit": true
+}
